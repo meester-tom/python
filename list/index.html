@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="nl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Python Lists Visualisatie - Boodschappenlijst</title>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --primary-hover: #1d4ed8;
+            --success: #16a34a;
+            --danger: #dc2626;
+            --warning: #d97706;
+            --bg: #f8fafc;
+            --card: #ffffff;
+            --text: #1e293b;
+            --border: #cbd5e1;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .container {
+            max-width: 900px;
+            width: 100%;
+            background: var(--card);
+            padding: 24px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid var(--bg);
+            padding-bottom: 16px;
+            margin-bottom: 24px;
+        }
+
+        h1 {
+            margin: 0;
+            font-size: 1.5rem;
+            color: var(--text);
+        }
+
+        .undo-btn {
+            background-color: #64748b;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            transition: background 0.2s;
+        }
+
+        .undo-btn:hover:not(:disabled) {
+            background-color: #475569;
+        }
+
+        .undo-btn:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        /* Visualisatie balk */
+        .list-area {
+            background-color: #f1f5f9;
+            padding: 30px 20px;
+            border-radius: 10px;
+            min-height: 120px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 16px;
+            align-items: center;
+            justify-content: flex-start;
+            margin-bottom: 24px;
+            border: 2px dashed var(--border);
+        }
+
+        .list-item-wrapper {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            transition: all 0.4s ease;
+        }
+
+        .index-badge {
+            background-color: #e2e8f0;
+            color: #475569;
+            font-family: monospace;
+            font-size: 0.9rem;
+            font-weight: bold;
+            padding: 2px 10px;
+            border-radius: 12px;
+            margin-bottom: 6px;
+        }
+
+        .list-box {
+            background-color: white;
+            border: 2px solid var(--primary);
+            border-radius: 8px;
+            padding: 14px 20px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+            min-width: 80px;
+            text-align: center;
+            transition: transform 0.3s ease, background-color 0.3s ease, border-color 0.3s ease;
+        }
+
+        /* Animaties */
+        @keyframes popIn {
+            0% {
+                transform: scale(0.5);
+                opacity: 0;
+                background-color: #bbf7d0;
+                border-color: var(--success);
+            }
+
+            70% {
+                transform: scale(1.08);
+                background-color: #bbf7d0;
+                border-color: var(--success);
+            }
+
+            100% {
+                transform: scale(1);
+                opacity: 1;
+                background-color: white;
+                border-color: var(--primary);
+            }
+        }
+
+        .animate-add {
+            animation: popIn 0.7s ease forwards;
+        }
+
+        .animate-remove {
+            transform: scale(0.5);
+            opacity: 0;
+            background-color: #fecaca !important;
+            border-color: var(--danger) !important;
+        }
+
+        .highlight-len {
+            background-color: #fef08a !important;
+            border-color: var(--warning) !important;
+            transform: translateY(-5px);
+        }
+
+        /* Live Python Code */
+        .code-panel {
+            background-color: #1e293b;
+            color: #f8fafc;
+            padding: 16px;
+            border-radius: 8px;
+            font-family: 'Courier New', Courier, monospace;
+            margin-bottom: 24px;
+            font-size: 1rem;
+            line-height: 1.5;
+        }
+
+        .code-comment {
+            color: #94a3b8;
+        }
+
+        .code-action {
+            color: #4ade80;
+            /* Helder groen voor hoog contrast */
+            font-size: 1.5rem;
+            /* Flink groter lettertype */
+            font-weight: bold;
+            background-color: #0f172a;
+            /* Donkerder kader om de actie heen */
+            padding: 10px 14px;
+            border-radius: 6px;
+            border-left: 5px solid #38bdf8;
+            /* Blauwe accentlijn aan de linkerkant */
+            margin-bottom: 12px;
+            display: block;
+            letter-spacing: 0.5px;
+        }
+
+        /* Bedieningspaneel */
+        .controls-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 16px;
+        }
+
+        .control-card {
+            border: 1px solid var(--border);
+            padding: 16px;
+            border-radius: 8px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .control-card h3 {
+            margin: 0;
+            font-size: 1rem;
+            font-family: monospace;
+            color: var(--primary);
+        }
+
+        input,
+        select {
+            padding: 8px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            font-size: 0.95rem;
+        }
+
+        button.action-btn {
+            padding: 10px;
+            border: none;
+            border-radius: 6px;
+            color: white;
+            font-weight: 600;
+            cursor: pointer;
+            transition: opacity 0.2s;
+        }
+
+        button.action-btn:hover {
+            opacity: 0.9;
+        }
+
+        .btn-append {
+            background-color: var(--success);
+        }
+
+        .btn-insert {
+            background-color: var(--primary);
+        }
+
+        .btn-remove {
+            background-color: var(--danger);
+        }
+
+        .btn-len {
+            background-color: var(--warning);
+        }
+
+        .error-msg {
+            color: var(--danger);
+            font-size: 0.85rem;
+            min-height: 18px;
+            margin-top: 4px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container">
+        <header>
+            <h1>Boodschappenlijstje (oefenen met Python List)</h1>
+            <button id="undoBtn" class="undo-btn" onclick="undo()" disabled>
+                ↩️ Stap terug
+            </button>
+        </header>
+
+        <!-- Visuele weergave van de lijst -->
+        <div id="listContainer" class="list-area"></div>
+
+        <!-- Live Python code -->
+        <div class="code-panel">
+            <div id="lastActionCode" class="code-action"># Kies hieronder een actie om te starten</div>
+            <div id="currentListCode">boodschappen = ["Appel", "Banaan", "Peer", "Kiwi"]</div>
+        </div>
+
+        <!-- Knoppen en invoervelden -->
+        <div class="controls-grid">
+
+            <div class="control-card">
+                <h3>.append(item)</h3>
+                <select id="appendSelect">
+                    <option value="Mango">Mango</option>
+                    <option value="Druiven">Druiven</option>
+                    <option value="Aardbei">Aardbei</option>
+                    <option value="Sinaasappel">Sinaasappel</option>
+                    <option value="Meloen">Meloen</option>
+                    <option value="Ananas">Ananas</option>
+                </select>
+                <button class="action-btn btn-append" onclick="handleAppend()">Toevoegen (achteraan)</button>
+            </div>
+
+            <div class="control-card">
+                <h3>.insert(index, item)</h3>
+                <div style="display: flex; gap: 6px;">
+                    <select id="insertIndex" style="width: 75px;" title="Kies index"></select>
+                    <select id="insertSelect" style="flex: 1;"></select>
+                </div>
+                <button class="action-btn btn-insert" onclick="handleInsert()">Tussenvoegen</button>
+            </div>
+
+            <div class="control-card">
+                <h3>.remove(item)</h3>
+                <select id="removeSelect"></select>
+                <button class="action-btn btn-remove" onclick="handleRemove()">Verwijderen</button>
+            </div>
+
+            <div class="control-card">
+                <h3>len(boodschappen)</h3>
+                <p style="margin: 0; font-size: 0.9rem; color: #64748b;">Tel het totaal aantal items in de lijst.</p>
+                <button class="action-btn btn-len" onclick="handleLen()" style="margin-top: auto;">Tel aantal
+                    items</button>
+            </div>
+
+        </div>
+    </div>
+    </div>
+
+    <script>
+        const alleFruit = ["Appel", "Banaan", "Peer", "Kiwi", "Mango", "Druiven", "Aardbei", "Sinaasappel", "Meloen", "Ananas"];
+        let items = ["Appel", "Banaan", "Peer", "Kiwi"];
+        let history = [];
+
+
+        const listContainer = document.getElementById('listContainer');
+        const lastActionCode = document.getElementById('lastActionCode');
+        const currentListCode = document.getElementById('currentListCode');
+        const undoBtn = document.getElementById('undoBtn');
+        const appendSelect = document.getElementById('appendSelect');
+        const insertSelect = document.getElementById('insertSelect');
+        const removeSelect = document.getElementById('removeSelect');
+        const insertIndex = document.getElementById('insertIndex');
+
+        function saveState() {
+            history.push([...items]);
+            undoBtn.disabled = history.length === 0;
+        }
+
+        function undo() {
+            if (history.length === 0) return;
+            items = history.pop();
+            undoBtn.disabled = history.length === 0;
+            lastActionCode.textContent = "# Laatste actie ongedaan gemaakt";
+            renderList();
+        }
+
+        function updateDropdowns() {
+            // 1. Beschikbaar fruit filteren (wat nog NIET in items staat)
+            const beschikbaar = alleFruit.filter(fruit => !items.includes(fruit));
+
+            [appendSelect, insertSelect].forEach(selectEl => {
+                selectEl.innerHTML = '';
+                if (beschikbaar.length === 0) {
+                    const opt = document.createElement('option');
+                    opt.textContent = '(Alles staat al op de lijst)';
+                    opt.disabled = true;
+                    selectEl.appendChild(opt);
+                    selectEl.disabled = true;
+                } else {
+                    selectEl.disabled = false;
+                    beschikbaar.forEach(fruit => {
+                        const opt = document.createElement('option');
+                        opt.value = fruit;
+                        opt.textContent = fruit;
+                        selectEl.appendChild(opt);
+                    });
+                }
+            });
+
+            // 2. Index-dropdown voor insert vullen (van 0 t/m items.length)
+            const insertIndexSelect = document.getElementById('insertIndex');
+            const huidigeKeuze = insertIndexSelect.value;
+            insertIndexSelect.innerHTML = '';
+
+            for (let i = 0; i <= items.length; i++) {
+                const opt = document.createElement('option');
+                opt.value = i;
+                opt.textContent = i;
+                insertIndexSelect.appendChild(opt);
+            }
+
+            // Eerder gekozen index behouden als deze nog geldig is
+            if (huidigeKeuze !== '' && parseInt(huidigeKeuze) <= items.length) {
+                insertIndexSelect.value = huidigeKeuze;
+            }
+
+            // 3. Remove dropdown vullen met wat er WEL in de lijst staat
+            removeSelect.innerHTML = '';
+            if (items.length === 0) {
+                const opt = document.createElement('option');
+                opt.textContent = '(Lijst is leeg)';
+                opt.disabled = true;
+                removeSelect.appendChild(opt);
+                removeSelect.disabled = true;
+            } else {
+                removeSelect.disabled = false;
+                items.forEach(item => {
+                    const opt = document.createElement('option');
+                    opt.value = item;
+                    opt.textContent = item;
+                    removeSelect.appendChild(opt);
+                });
+            }
+        }
+
+
+        function renderList(highlightIndex = -1) {
+            listContainer.innerHTML = '';
+
+            if (items.length === 0) {
+                const emptySpan = document.createElement('span');
+                emptySpan.style.color = '#94a3b8';
+                emptySpan.style.fontStyle = 'italic';
+                emptySpan.textContent = 'De lijst is leeg: []';
+                listContainer.appendChild(emptySpan);
+            } else {
+                items.forEach((item, index) => {
+                    const wrapper = document.createElement('div');
+                    wrapper.className = 'list-item-wrapper';
+
+                    const badge = document.createElement('div');
+                    badge.className = 'index-badge';
+                    badge.textContent = index;
+
+                    const box = document.createElement('div');
+                    box.className = 'list-box';
+                    box.textContent = '"' + item + '"';
+                    box.id = 'box-' + index;
+
+                    if (index === highlightIndex) {
+                        box.classList.add('animate-add');
+                    }
+
+                    wrapper.appendChild(badge);
+                    wrapper.appendChild(box);
+                    listContainer.appendChild(wrapper);
+                });
+            }
+
+            const formattedItems = items.map(i => '"' + i + '"').join(', ');
+            currentListCode.textContent = 'boodschappen = [' + formattedItems + ']';
+            updateDropdowns();
+        }
+
+        function handleAppend() {
+            if (appendSelect.disabled) return;
+            const val = appendSelect.value;
+            if (!val) return;
+
+            saveState();
+            items.push(val);
+
+            lastActionCode.textContent = 'boodschappen.append("' + val + '")';
+            renderList(items.length - 1);
+        }
+
+        function handleInsert() {
+            if (insertSelect.disabled) return;
+            const indexInput = document.getElementById('insertIndex');
+            const val = insertSelect.value;
+            let idx = parseInt(indexInput.value);
+
+            if (!val || isNaN(idx)) return;
+            if (idx < 0) idx = 0;
+            if (idx > items.length) idx = items.length;
+
+            saveState();
+            items.splice(idx, 0, val);
+
+            lastActionCode.textContent = 'boodschappen.insert(' + idx + ', "' + val + '")';
+            renderList(idx);
+        }
+
+        function handleRemove() {
+            if (items.length === 0 || removeSelect.disabled) return;
+            const val = removeSelect.value;
+            const idx = items.indexOf(val);
+            if (idx === -1) return;
+
+            saveState();
+
+            const boxToRemove = document.getElementById('box-' + idx);
+            if (boxToRemove) {
+                boxToRemove.classList.add('animate-remove');
+            }
+
+            lastActionCode.textContent = 'boodschappen.remove("' + val + '")';
+
+            setTimeout(() => {
+                items.splice(idx, 1);
+                renderList();
+            }, 350);
+        }
+
+        function handleLen() {
+            lastActionCode.textContent = 'len(boodschappen)  # Uitkomst: ' + items.length;
+
+            const boxes = document.querySelectorAll('.list-box');
+            boxes.forEach((box, i) => {
+                setTimeout(() => {
+                    box.classList.add('highlight-len');
+                    setTimeout(() => box.classList.remove('highlight-len'), 500);
+                }, i * 120);
+            });
+        }
+
+        renderList();
+    </script>
+</body>
+
+</html>
